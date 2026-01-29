@@ -1,0 +1,146 @@
+{
+  "project": {
+    "name": "ImagePDF_Converter_TelegramBot",
+    "description": "Python based production-grade Telegram bot that converts Images to PDF and PDF to Images with session handling, validation, and virtual environment isolation.",
+    "role": "Senior Python Telegram Bot Engineer",
+    "python_version": "3.11",
+    "framework": "python-telegram-bot v21 (async)",
+    "environment_policy": {
+      "virtualenv_only": true,
+      "no_system_wide_packages": true,
+      "venv_directory": "venv/",
+      "dependency_file": "requirements.txt"
+    }
+  },
+
+  "commands": {
+    "/help": {
+      "description": "Show all commands with usage guide and examples.",
+      "content": [
+        "List of commands",
+        "Step-by-step usage",
+        "Limits and supported formats"
+      ]
+    },
+
+    "/pdf": {
+      "description": "Convert user-provided images into a single merged PDF.",
+      "input_modes": {
+        "single_image": true,
+        "multiple_images": true,
+        "zip_of_images": true
+      },
+      "workflow": [
+        "User sends /pdf",
+        "Bot replies: Upload images (single, multiple, or ZIP). Send /done when finished.",
+        "Bot creates a per-user session using chat_id",
+        "Bot accepts image files and/or ZIP archive",
+        "If ZIP received, extract all images to session temp folder",
+        "User sends /done",
+        "Bot validates at least one image exists",
+        "Bot displays total image count",
+        "Bot sorts images",
+        "Bot merges images into a single PDF in sorted order",
+        "Bot sends generated PDF to user",
+        "Bot cleans temporary session directory"
+      ],
+      "sorting_logic": {
+        "numeric_filenames": "Natural sort: 1.jpg, 2.jpg, 10.jpg",
+        "non_numeric_filenames": "Preserve upload order"
+      },
+      "session_management": {
+        "scope": "Per user (chat_id)",
+        "storage": "In-memory dictionary + temp folder",
+        "timeout_minutes": 10,
+        "cancel_command": "/cancel"
+      }
+    },
+
+    "/img": {
+      "description": "Convert a PDF into images and deliver either individually or as a ZIP archive.",
+      "validation": {
+        "max_file_size_mb": 20,
+        "max_pages": 100,
+        "allowed_type": "application/pdf"
+      },
+      "workflow": [
+        "User sends /img",
+        "Bot asks for PDF upload",
+        "User uploads PDF",
+        "Bot validates file size and page count",
+        "Bot asks user to choose output mode: (1) Page-by-page images, (2) ZIP of all images",
+        "User selects option via buttons or text",
+        "Bot converts each PDF page into an image",
+        "If mode 1: Send images one by one in order",
+        "If mode 2: Pack all images into a ZIP and send",
+        "Bot deletes temporary files after successful delivery"
+      ]
+    }
+  },
+
+  "file_processing": {
+    "supported_image_formats": ["jpg", "jpeg", "png", "webp"],
+    "pdf_to_image_engine": "PyMuPDF or pdf2image",
+    "image_to_pdf_engine": "Pillow + img2pdf",
+    "temp_directory_pattern": "temp/{chat_id}/",
+    "cleanup_policy": {
+      "after_success": true,
+      "after_timeout": true
+    }
+  },
+
+  "error_handling": {
+    "no_image_uploaded": "Prompt user to upload at least one image",
+    "invalid_zip": "Reject and request a valid image ZIP",
+    "oversized_pdf": "Reject if size > 20MB",
+    "page_limit_exceeded": "Reject if pages > 100",
+    "corrupted_file": "Graceful error with retry suggestion",
+    "session_timeout": "Auto reset and inform user"
+  },
+
+  "architecture": {
+    "style": "Async event-driven",
+    "state_machine": "Finite State Machine per chat_id",
+    "handlers": [
+      "CommandHandler (/help, /pdf, /img, /done, /cancel)",
+      "MessageHandler (documents, photos)",
+      "CallbackQueryHandler (option selection)"
+    ],
+    "logging": {
+      "enabled": true,
+      "level": "INFO",
+      "file": "bot.log"
+    }
+  },
+
+  "security": {
+    "bot_token_storage": ".env file",
+    "file_name_sanitization": true,
+    "rate_limit_per_user": "Command cooldown to prevent spam"
+  },
+
+  "project_structure": {
+    "root_files": [
+      "bot.py",
+      "requirements.txt",
+      ".env",
+      ".env.example",
+      "README.md",
+      "venv/",
+      "temp/"
+    ]
+  },
+
+  "documentation": {
+    "readme_sections": [
+      "Project Overview",
+      "Feature List",
+      "Environment Setup",
+      "Virtualenv Creation",
+      "Install Dependencies",
+      "Run Bot",
+      "Command Usage Examples",
+      "Limits and Error Messages"
+    ]
+  }
+}
